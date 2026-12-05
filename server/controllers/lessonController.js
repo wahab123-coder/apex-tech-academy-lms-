@@ -6,7 +6,20 @@ const Enrollment = require('../models/Enrollment');
 const verifyInstructorOwnership = async (courseId, instructorId) => {
   const course = await Course.findById(courseId);
   if (!course) return { error: 'Course not found.', status: 404 };
-  if (course.instructor.toString() !== instructorId.toString()) {
+  // Check by both _id and email to handle account recreation
+  const User = require('../models/User');
+  const instructor = await User.findById(instructorId);
+  if (!instructor) return { error: 'Instructor not found.', status: 404 };
+
+  // Find if any user with same email is the course instructor
+  const courseInstructor = await User.findById(course.instructor);
+  if (!courseInstructor) return { error: 'Course instructor not found.', status: 404 };
+
+  // Allow if same user ID or same email address
+  const sameId    = course.instructor.toString() === instructorId.toString();
+  const sameEmail = courseInstructor.email === instructor.email;
+
+  if (!sameId && !sameEmail) {
     return { error: 'You are not authorized to manage this course.', status: 403 };
   }
   return { course };

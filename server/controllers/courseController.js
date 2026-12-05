@@ -69,7 +69,16 @@ exports.deleteCourse = async (req, res, next) => {
 // ── @GET /api/courses/instructor/mine — Instructor / Admin ─
 exports.getMyCourses = async (req, res, next) => {
   try {
-    const filter = req.user.role === 'admin' ? {} : { instructor: req.user.id };
+    let filter = {};
+    if (req.user.role === 'admin') {
+      filter = {};
+    } else {
+      // Find all users with same email (handles account recreation)
+      const User = require('../models/User');
+      const sameEmailUsers = await User.find({ email: req.user.email }).select('_id');
+      const userIds = sameEmailUsers.map(u => u._id);
+      filter = { instructor: { $in: userIds } };
+    }
     const courses = await Course.find(filter).populate('instructor', 'firstName lastName').sort({ createdAt: -1 });
     res.json({ success: true, count: courses.length, courses });
   } catch (err) {
