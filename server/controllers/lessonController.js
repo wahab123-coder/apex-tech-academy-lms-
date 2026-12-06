@@ -50,23 +50,29 @@ exports.getLessons = async (req, res, next) => {
 exports.createLesson = async (req, res, next) => {
   try {
     const { courseId } = req.body;
+    // Verify the course exists
+    const course = await Course.findById(courseId);
+    if (!course) return res.status(404).json({ success: false, message: 'Course not found.' });
+
+    // For instructors: verify they belong to this course by email
     if (req.user.role === 'instructor') {
-      // Check ownership with email fallback
-      const check = await verifyInstructorOwnership(courseId, req.user.id);
-      if (check.error) {
-        // Last resort: check if any course with this ID exists and instructor email matches
-        const User = require('../models/User');
-        const course = await Course.findById(courseId);
-        if (!course) return res.status(404).json({ success: false, message: 'Course not found.' });
-        const courseInstructor = await User.findById(course.instructor);
-        const currentUser = await User.findById(req.user.id);
-        if (!courseInstructor || courseInstructor.email !== currentUser?.email) {
-          return res.status(check.status).json({ success: false, message: check.error });
-        }
-        // Auto-fix the course instructor ID
+      const User = require('../models/User');
+      const currentUser    = await User.findById(req.user.id);
+      const courseInstructor = await User.findById(course.instructor);
+
+      const sameId    = course.instructor.toString() === req.user.id.toString();
+      const sameEmail = courseInstructor?.email === currentUser?.email;
+
+      if (!sameId && !sameEmail) {
+        return res.status(403).json({ success: false, message: 'You are not authorized to manage this course.' });
+      }
+
+      // Auto-fix: update course to current instructor ID
+      if (!sameId && sameEmail) {
         await Course.updateOne({ _id: courseId }, { $set: { instructor: req.user.id } });
       }
     }
+
     const lesson = await Lesson.create(req.body);
     res.status(201).json({ success: true, lesson });
   } catch (err) {
