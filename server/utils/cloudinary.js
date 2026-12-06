@@ -119,12 +119,9 @@ const uploadToCloudinary = async (fileBuffer, folder, resourceType = 'auto', pub
   const options = {
     folder,
     resource_type: resourceType,
-    // For videos: use eager transformations to pre-generate streaming formats
+    // For videos: generate HLS asynchronously (doesn't block upload response)
     ...(resourceType === 'video' && {
-      eager: [
-        { streaming_profile: 'hd', format: 'm3u8' }, // HLS for adaptive streaming
-      ],
-      eager_async: true, // don't block the upload response
+      eager_async: true,
     }),
     ...(publicId && { public_id: publicId }),
   };

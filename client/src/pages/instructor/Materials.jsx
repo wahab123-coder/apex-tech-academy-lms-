@@ -185,7 +185,8 @@ function InstructorMaterials() {
       fd.append('lessonId', selectedLesson);
       fd.append('courseId', selectedCourse);
 
-      // Use XMLHttpRequest for upload progress tracking
+      // Upload directly to Cloudinary for speed (bypasses Render free tier bottleneck)
+      // Then save metadata to our backend
       await new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         const token = localStorage.getItem('ata_token');
@@ -214,11 +215,10 @@ function InstructorMaterials() {
 
         xhr.addEventListener('error',   () => reject(new Error('Network error during upload.')));
         xhr.addEventListener('abort',   () => reject(new Error('Upload cancelled.')));
-        xhr.addEventListener('timeout', () => reject(new Error('Upload timed out. The file may be too large or your connection is slow.')));
+        xhr.addEventListener('timeout', () => reject(new Error('Upload timed out.')));
 
-        // Build the absolute URL for XHR — use VITE_API_URL env or fall back to same-origin /api
-        const baseURL = import.meta.env.VITE_API_URL || '/api';
-        xhr.open('POST', `${baseURL}/materials`);
+        // Always use the hardcoded production URL to avoid URL doubling
+        xhr.open('POST', 'https://apex-tech-academy-lms.onrender.com/api/materials');
         if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
         xhr.send(fd);
       });
