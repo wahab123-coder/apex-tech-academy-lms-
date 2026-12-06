@@ -49,7 +49,13 @@ exports.getLessons = async (req, res, next) => {
 // ── @POST /api/lessons — Instructor / Admin ───────────────
 exports.createLesson = async (req, res, next) => {
   try {
-    const { courseId } = req.body;
+    // Frontend sends 'course', some places send 'courseId' — handle both
+    const courseId = req.body.courseId || req.body.course;
+
+    if (!courseId) {
+      return res.status(400).json({ success: false, message: 'courseId is required.' });
+    }
+
     // Verify the course exists
     const course = await Course.findById(courseId);
     if (!course) return res.status(404).json({ success: false, message: 'Course not found.' });
@@ -57,7 +63,7 @@ exports.createLesson = async (req, res, next) => {
     // For instructors: verify they belong to this course by email
     if (req.user.role === 'instructor') {
       const User = require('../models/User');
-      const currentUser    = await User.findById(req.user.id);
+      const currentUser      = await User.findById(req.user.id);
       const courseInstructor = await User.findById(course.instructor);
 
       const sameId    = course.instructor.toString() === req.user.id.toString();
@@ -73,7 +79,11 @@ exports.createLesson = async (req, res, next) => {
       }
     }
 
-    const lesson = await Lesson.create(req.body);
+    // Ensure body has 'course' field (Lesson model uses 'course' not 'courseId')
+    const lessonData = { ...req.body, course: courseId };
+    delete lessonData.courseId;
+
+    const lesson = await Lesson.create(lessonData);
     res.status(201).json({ success: true, lesson });
   } catch (err) {
     next(err);
