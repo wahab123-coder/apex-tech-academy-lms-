@@ -69,13 +69,29 @@ exports.deleteCourse = async (req, res, next) => {
 // ── @GET /api/courses/instructor/mine — Instructor / Admin ─
 exports.getMyCourses = async (req, res, next) => {
   try {
-    let filter = {};
+    let courses;
     if (req.user.role === 'admin') {
-      filter = {};
+      courses = await Course.find({}).populate('instructor', 'firstName lastName').sort({ createdAt: -1 });
     } else {
-      filter = { instructor: req.user.id };
+      // First try direct ID match
+      courses = await Course.find({ instructor: req.user.id }).populate('instructor', 'firstName lastName').sort({ createdAt: -1 });
+
+      // If none found, try matching by email (handles account recreation)
+      if (courses.length === 0) {
+        const User = require('../models/User');
+        const allVersions = await User.find({ email: req.user.email }).select('_id');
+        const allIds = allVersions.map(u => u._id);
+        courses = await Course.find({ instructor: { $in: allIds } }).populate('instructor', 'firstName lastName').sort({ createdAt: -1 });
+
+        // Auto-fix: update courses to point to current user ID
+        if (courses.length > 0) {
+          await Course.updateMany(
+            { instructor: { $in: allIds } },
+            { $set: { instructor: req.user.id } }
+          );
+        }
+      }
     }
-    const courses = await Course.find(filter).populate('instructor', 'firstName lastName').sort({ createdAt: -1 });
     res.json({ success: true, count: courses.length, courses });
   } catch (err) {
     next(err);
