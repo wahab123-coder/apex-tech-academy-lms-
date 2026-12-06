@@ -138,4 +138,21 @@ router.get('/fix-instructor', async (req, res) => {
   }
 });
 
+// ── Debug: check current user and their courses ────────────
+router.get('/debug-me', protect, async (req, res) => {
+  try {
+    const User   = require('../models/User');
+    const Course = require('../models/Course');
+    const user   = await User.findById(req.user.id);
+    const courses = await Course.find({ instructor: req.user.id }).select('title isPublished');
+    res.json({
+      user: { id: req.user.id, email: user?.email, name: `${user?.firstName} ${user?.lastName}`, role: user?.role },
+      coursesFound: courses.length,
+      courses,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 module.exports = router;
