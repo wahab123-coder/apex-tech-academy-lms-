@@ -21,14 +21,9 @@ exports.getMaterials = async (req, res, next) => {
       .select('-filePath')
       .populate('uploadedBy', 'firstName lastName');
 
-    // Ensure each material has a usable fileUrl
-    const materialsWithUrl = materials.map((m) => {
-      const obj = m.toObject();
-      if (!obj.fileUrl && obj.filePath) {
-        obj.fileUrl = buildFileUrl(obj._id, obj.type);
-      }
-      return obj;
-    });
+    res.json({ success: true, count: materials.length, materials });
+  } catch (err) { next(err); }
+};
 
     res.json({ success: true, count: materialsWithUrl.length, materials: materialsWithUrl });
   } catch (err) { next(err); }
