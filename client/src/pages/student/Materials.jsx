@@ -12,6 +12,11 @@ const typeColor = { PDF: 'error', Video: 'info', Notes: 'success', Link: 'primar
 
 // ── Video player component ────────────────────────────────
 function VideoPlayer({ url, title }) {
+  // Ensure Cloudinary URL serves the correct format
+  const videoUrl = url?.includes('cloudinary.com') && !url?.includes('/video/')
+    ? url.replace('/upload/', '/upload/f_auto,q_auto/')
+    : url;
+
   return (
     <div className="material-video-wrap">
       <video
@@ -20,10 +25,17 @@ function VideoPlayer({ url, title }) {
         className="material-video"
         preload="metadata"
         title={title}
+        crossOrigin="anonymous"
       >
-        <source src={url} type="video/mp4" />
-        <source src={url} type="video/webm" />
+        <source src={videoUrl} type="video/mp4" />
+        <source src={videoUrl} type="video/webm" />
+        <source src={videoUrl} />
         Your browser does not support the video tag.
+        <p>
+          <a href={videoUrl} target="_blank" rel="noopener noreferrer">
+            Click here to open the video
+          </a>
+        </p>
       </video>
     </div>
   );
