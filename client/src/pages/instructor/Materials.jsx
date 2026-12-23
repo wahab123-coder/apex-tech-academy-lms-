@@ -131,7 +131,7 @@ function InstructorMaterials() {
 
   const resetForm = () => {
     setTitle('');
-    setSelectedLesson('');
+    // Don't reset selectedLesson — keep it so the table still shows materials
     setType('PDF');
     setUploadPercent(0);
     if (fileRef.current) fileRef.current.value = '';
