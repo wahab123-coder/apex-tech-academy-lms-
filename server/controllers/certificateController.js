@@ -16,56 +16,14 @@ exports.getCertificates = async (req, res, next) => {
 };
 
 // ── @GET /api/certificates/eligibility/:studentId/:courseId ─
-// Check if a student is eligible for a certificate
 exports.checkEligibility = async (req, res, next) => {
   try {
     const { studentId, courseId } = req.params;
 
     // Check enrollment
-    const enrollment = await Enrollment.findOne({
-      student: studentId,
-      course:  courseId,
-      status:  'Active',
-    });
-
+    const enrollment = await Enrollment.findOne({ student: studentId, course: courseId, status: 'Active' });
     if (!enrollment) {
-      return res.json({
-        success:  true,
-        eligible: false,
-        reason:   'Student is not enrolled in this course.',
-        progress: 0,
-      });
-    }
-
-    // Check progress
-    const progress = await Progress.findOne({ student: studentId, course: courseId });
-
-    if (!progress) {
-      return res.json({
-        success:  true,
-        eligible: false,
-        reason:   'No progress record found. Student has not started the course.',
-        progress: 0,
-      });
-    }
-
-    // Get total published lessons for this course
-    const totalLessons = await Lesson.countDocuments({ course: courseId, isPublished: true });
-    const completedLessons = progress.completedLessons?.length || 0;
-    const progressPct = totalLessons > 0
-      ? Math.round((completedLessons / totalLessons) * 100)
-      : progress.progressPercentage || 0;
-
-    // Must have completed 100%
-    if (!progress.isCompleted || progressPct < 100) {
-      return res.json({
-        success:       true,
-        eligible:      false,
-        reason:        `Student has only completed ${progressPct}% of the course. 100% required.`,
-        progress:      progressPct,
-        completedLessons,
-        totalLessons,
-      });
+      return res.json({ success: true, eligible: false, reason: 'Student is not enrolled in this course.', progress: 0 });
     }
 
     // Check if exam exists and student has passed
@@ -76,44 +34,21 @@ exports.checkEligibility = async (req, res, next) => {
     if (exam) {
       const attempt = await ExamAttempt.findOne({ exam: exam._id, student: studentId });
       if (!attempt) {
-        return res.json({
-          success:  true, eligible: false,
-          reason:   'Student has not taken the final examination.',
-          progress: 100, examRequired: true, examStatus: 'not-started',
-        });
+        return res.json({ success: true, eligible: false, reason: 'Student has not taken the final assessment.', progress: 0, examRequired: true, examStatus: 'not-started' });
       }
       if (attempt.status !== 'passed') {
-        return res.json({
-          success:  true, eligible: false,
-          reason:   `Student has not passed the final exam (status: ${attempt.status}${attempt.percentage !== null ? `, ${attempt.percentage}%` : ''}).`,
-          progress: 100, examRequired: true, examStatus: attempt.status, examScore: attempt.percentage,
-        });
+        return res.json({ success: true, eligible: false, reason: `Student has not passed the final assessment (status: ${attempt.status}).`, progress: 0, examRequired: true, examStatus: attempt.status, examScore: attempt.percentage });
       }
     }
 
     // Check if certificate already issued
     const existing = await Certificate.findOne({ student: studentId, course: courseId });
     if (existing) {
-      return res.json({
-        success:     true,
-        eligible:    false,
-        reason:      'A certificate has already been issued for this student and course.',
-        progress:    100,
-        alreadyIssued: true,
-        certificate: existing,
-      });
+      return res.json({ success: true, eligible: false, reason: 'A certificate has already been issued.', alreadyIssued: true, certificate: existing });
     }
 
     // All checks passed
-    res.json({
-      success:         true,
-      eligible:        true,
-      reason:          'Student has completed 100% of the course and is eligible for a certificate.',
-      progress:        100,
-      completedLessons,
-      totalLessons,
-      completedAt:     progress.completedAt,
-    });
+    res.json({ success: true, eligible: true, reason: 'Student has passed the assessment and is eligible for a certificate.', progress: 100 });
   } catch (err) { next(err); }
 };
 
