@@ -122,80 +122,37 @@ exports.issueCertificate = async (req, res, next) => {
   try {
     const { studentId, courseId, enrollmentId, grade } = req.body;
 
-    // ── Strict completion verification ────────────────────
-
     // 1. Must be enrolled
-    const enrollment = await Enrollment.findOne({
-      student: studentId,
-      course:  courseId,
-    });
+    const enrollment = await Enrollment.findOne({ student: studentId, course: courseId });
     if (!enrollment) {
-      return res.status(400).json({
-        success: false,
-        message: 'Student is not enrolled in this course.',
-      });
+      return res.status(400).json({ success: false, message: 'Student is not enrolled in this course.' });
     }
 
-    // 2. Must have a progress record
-    const progress = await Progress.findOne({ student: studentId, course: courseId });
-    if (!progress) {
-      return res.status(400).json({
-        success: false,
-        message: 'No progress record found. Student has not started any lessons.',
-      });
-    }
-
-    // 3. Must have completed ALL lessons (100%)
-    const totalLessons = await Lesson.countDocuments({ course: courseId, isPublished: true });
-    const completedLessons = progress.completedLessons?.length || 0;
-
-    if (totalLessons > 0 && completedLessons < totalLessons) {
-      return res.status(400).json({
-        success: false,
-        message: `Student has only completed ${completedLessons} of ${totalLessons} lessons. All lessons must be completed before a certificate can be issued.`,
-        completedLessons,
-        totalLessons,
-        progressPercentage: Math.round((completedLessons / totalLessons) * 100),
-      });
-    }
-
-    // 4. isCompleted flag must be true
-    if (!progress.isCompleted) {
-      return res.status(400).json({
-        success: false,
-        message: 'Course completion has not been confirmed for this student.',
-      });
-    }
-
-    // 5. Must have passed the final exam (if one exists for this course)
+    // 2. Must have passed the final exam (if one exists)
     const Exam        = require('../models/Exam');
     const ExamAttempt = require('../models/ExamAttempt');
 
     const exam = await Exam.findOne({ course: courseId });
     if (exam) {
-      const attempt = await ExamAttempt.findOne({
-        exam: exam._id,
-        student: studentId,
-      });
+      const attempt = await ExamAttempt.findOne({ exam: exam._id, student: studentId });
       if (!attempt) {
         return res.status(400).json({
           success: false,
-          message: 'Student has not taken the final examination. Certificate cannot be issued until the exam is passed.',
+          message: 'Student has not taken the final assessment. Certificate cannot be issued until the exam is passed.',
           examRequired: true,
         });
       }
       if (attempt.status !== 'passed') {
         return res.status(400).json({
           success: false,
-          message: `Student has not passed the final examination (status: ${attempt.status}${attempt.percentage !== null ? `, score: ${attempt.percentage}%` : ''}). Certificate cannot be issued until the exam is passed.`,
+          message: `Student has not passed the final assessment (status: ${attempt.status}). Certificate cannot be issued until the exam is passed.`,
           examRequired: true,
           examStatus: attempt.status,
-          examScore: attempt.percentage,
         });
       }
     }
 
-    // 6. Check for duplicate certificate
+    // 3. Check for duplicate certificate
     const existing = await Certificate.findOne({ student: studentId, course: courseId });
     if (existing) {
       return res.status(409).json({
