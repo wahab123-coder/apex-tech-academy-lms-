@@ -25,10 +25,6 @@ exports.getMaterials = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-    res.json({ success: true, count: materialsWithUrl.length, materials: materialsWithUrl });
-  } catch (err) { next(err); }
-};
-
 // ── @POST /api/materials ──────────────────────────────────
 exports.uploadMaterial = async (req, res, next) => {
   try {
