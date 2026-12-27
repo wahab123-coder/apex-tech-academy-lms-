@@ -7,7 +7,7 @@ exports.getEnrollments = async (req, res, next) => {
     if (req.user.role === 'student') filter.student = req.user.id;
     const enrollments = await Enrollment.find(filter)
       .populate('student', 'firstName lastName email')
-      .populate('course',  'title level');
+      .populate('course',  'title level price duration');
     res.json({ success: true, count: enrollments.length, enrollments });
   } catch (err) { next(err); }
 };
