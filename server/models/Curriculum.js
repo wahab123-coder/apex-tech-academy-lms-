@@ -71,9 +71,8 @@ const curriculumSchema = new mongoose.Schema(
 );
 
 // Auto-update totalWeeks count before save
-curriculumSchema.pre('save', function (next) {
+curriculumSchema.pre('save', function () {
   this.totalWeeks = this.weeks.length;
-  next();
 });
 
 module.exports = mongoose.model('Curriculum', curriculumSchema);

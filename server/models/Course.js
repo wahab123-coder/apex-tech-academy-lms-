@@ -63,7 +63,7 @@ const courseSchema = new mongoose.Schema(
 );
 
 // Auto-generate slug from title
-courseSchema.pre('save', function (next) {
+courseSchema.pre('save', function () {
   if (this.isModified('title')) {
     this.slug = this.title
       .toLowerCase()
@@ -71,7 +71,6 @@ courseSchema.pre('save', function (next) {
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-');
   }
-  next();
 });
 
 module.exports = mongoose.model('Course', courseSchema);
