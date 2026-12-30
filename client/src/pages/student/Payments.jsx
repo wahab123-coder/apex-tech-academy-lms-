@@ -11,12 +11,20 @@ import '../admin/Portal.css';
 import './StudentPayments.css';
 
 // ── Academy bank account details ─────────────────────────
-const BANK_DETAILS = {
-  bankName:      'First Bank of Nigeria',
-  accountName:   'Apex Tech Academy',
-  accountNumber: '1234567890',         // ← Replace with your real account number
-  note:          'Please use your full name as the transfer description/narration.',
-};
+const BANK_DETAILS = [
+  {
+    bankName:      'GTBank (Guaranty Trust Bank)',
+    accountName:   'Abdulwahab Dare Ajape',
+    accountNumber: '0116721847',
+    note:          'Please use your full name as the transfer description/narration.',
+  },
+  {
+    bankName:      'OPay',
+    accountName:   'Ajape Abdulwahab Dare',
+    accountNumber: '7064359797',
+    note:          'Please use your full name as the transfer description/narration.',
+  },
+];
 
 const statusColor = { Verified: 'success', Pending: 'warning', Failed: 'error', Refunded: 'info' };
 
@@ -27,7 +35,7 @@ function StudentPayments() {
   const [submitting,   setSubmitting] = useState(false);
   const [verifying,    setVerifying]  = useState(false);
   const [selectedCourse, setSelectedCourse] = useState('');
-  const [copied,       setCopied]   = useState(false);
+  const [copied,       setCopied]   = useState(null);
   const screenshotRef = useRef(null);
 
   const { data, loading, error, refetch } = useApi(
@@ -124,24 +132,29 @@ function StudentPayments() {
       {/* Bank Details Card */}
       <div style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-primary)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-lg)', marginBottom: 'var(--space-lg)' }}>
         <h3 style={{ fontSize: 'var(--font-size-base)', fontWeight: 700, marginBottom: 'var(--space-md)', color: 'var(--color-primary)' }}>
-          Academy Bank Account
+          Academy Bank Accounts
         </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)' }}>
-          {[
-            { label: 'Bank Name',      value: BANK_DETAILS.bankName },
-            { label: 'Account Name',   value: BANK_DETAILS.accountName },
-            { label: 'Account Number', value: BANK_DETAILS.accountNumber },
-          ].map((item) => (
-            <div key={item.label}>
-              <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', marginBottom: 2 }}>{item.label}</p>
-              <p style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)' }}>{item.value}</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+          {BANK_DETAILS.map((bank, idx) => (
+            <div key={idx} style={{ background: 'var(--color-bg-card)', borderRadius: 'var(--radius-md)', padding: 'var(--space-md)', border: '1px solid var(--color-border)' }}>
+              <p style={{ fontWeight: 700, fontSize: 'var(--font-size-sm)', color: 'var(--color-primary)', marginBottom: 'var(--space-sm)' }}>{bank.bankName}</p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)', marginBottom: 'var(--space-sm)' }}>
+                <div>
+                  <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>Account Name</p>
+                  <p style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)' }}>{bank.accountName}</p>
+                </div>
+                <div>
+                  <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>Account Number</p>
+                  <p style={{ fontWeight: 700, fontSize: 'var(--font-size-base)', letterSpacing: 1 }}>{bank.accountNumber}</p>
+                </div>
+              </div>
+              <button className="btn btn--outline btn--sm" onClick={() => { navigator.clipboard.writeText(bank.accountNumber); setCopied(idx); setTimeout(() => setCopied(null), 2000); }}>
+                {copied === idx ? '✓ Copied!' : 'Copy Account Number'}
+              </button>
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 'var(--space-sm)', alignItems: 'center', flexWrap: 'wrap' }}>
-          <button className="btn btn--outline btn--sm" onClick={copyAccountNumber}>
-            {copied ? '✓ Copied!' : 'Copy Account Number'}
-          </button>
+        <div style={{ display: 'flex', gap: 'var(--space-sm)', marginTop: 'var(--space-md)', flexWrap: 'wrap' }}>
           {unpaidCourses.length > 0 && (
             <Button size="sm" onClick={() => setPayModal(true)}>
               Upload Payment Screenshot
@@ -149,7 +162,7 @@ function StudentPayments() {
           )}
         </div>
         <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-warning)', marginTop: 'var(--space-sm)' }}>
-          {BANK_DETAILS.note}
+          {BANK_DETAILS[0].note}
         </p>
       </div>
 
