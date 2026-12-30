@@ -59,6 +59,11 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Account approval — admin must approve new accounts before they can login
+    isApproved: {
+      type: Boolean,
+      default: true, // true by default; set to false to require admin approval
+    },
     passwordResetToken:   { type: String, select: false },
     passwordResetExpires: { type: Date,   select: false },
     lastLogin: {

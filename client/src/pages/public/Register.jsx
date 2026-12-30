@@ -35,6 +35,7 @@ function Register() {
   const [role,         setRole]         = useState('student');
   const [interests,    setInterests]    = useState([]);
   const [courseList,   setCourseList]   = useState(FALLBACK_COURSES);
+  const [pending,      setPending]      = useState(false);
 
   // Load published courses for the interests checklist
   useEffect(() => {
@@ -59,7 +60,7 @@ function Register() {
     },
     validate,
     onSubmit: async (vals) => {
-      await register({
+      const result = await register({
         firstName:  vals.firstName,
         lastName:   vals.lastName,
         email:      vals.email,
@@ -69,6 +70,13 @@ function Register() {
         interests:  role === 'student'     ? interests : [],
         expertise:  role === 'instructor'  ? interests : [],
       });
+
+      // If student registration returns pending, show pending page
+      if (result?.pending) {
+        setPending(true);
+        return;
+      }
+
       navigate(role === 'instructor' ? '/instructor' : '/student');
     },
   });
@@ -83,6 +91,35 @@ function Register() {
             <p className="auth-brand__tagline">Learn Today. Build Tomorrow.</p>
           </div>
         </div>
+
+        {/* Pending approval screen */}
+        {pending && (
+          <div style={{ textAlign: 'center', padding: 'var(--space-xl) 0' }}>
+            <div style={{ fontSize: '3rem', marginBottom: 'var(--space-md)' }}>⏳</div>
+            <h2 style={{ fontSize: 'var(--font-size-xl)', fontWeight: 700, marginBottom: 'var(--space-md)' }}>
+              Registration Submitted!
+            </h2>
+            <p style={{ color: 'var(--color-text-secondary)', marginBottom: 'var(--space-md)', lineHeight: 1.7 }}>
+              Your account is <strong>pending admin approval</strong>. You will receive an email at <strong>{values.email}</strong> once your account is approved.
+            </p>
+            <div style={{ background: 'var(--color-bg-secondary)', borderRadius: 'var(--radius-md)', padding: 'var(--space-lg)', marginBottom: 'var(--space-lg)', textAlign: 'left' }}>
+              <p style={{ fontWeight: 600, marginBottom: 'var(--space-sm)' }}>What happens next:</p>
+              <ol style={{ paddingLeft: 20, lineHeight: 2, color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>
+                <li>Admin reviews your registration</li>
+                <li>You receive an approval email</li>
+                <li>Log in and apply for your course</li>
+                <li>Transfer the course fee to our account</li>
+                <li>Upload your payment screenshot</li>
+                <li>Admin approves and you start learning!</li>
+              </ol>
+            </div>
+            <a href="/login" className="btn btn--primary" style={{ display: 'inline-block' }}>
+              Go to Login
+            </a>
+          </div>
+        )}
+
+        {!pending && (<>
 
         <h2 className="auth-title">Create Your Account</h2>
         <p className="auth-subtitle">
@@ -195,6 +232,7 @@ function Register() {
           Already have an account?{' '}
           <Link to="/login" className="auth-switch__link">Sign in</Link>
         </p>
+        </>)}
       </div>
     </div>
   );

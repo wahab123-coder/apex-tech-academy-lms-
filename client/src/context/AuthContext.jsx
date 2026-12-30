@@ -20,6 +20,10 @@ export function AuthProvider({ children }) {
   // ── Register ───────────────────────────────────────────
   const register = useCallback(async (formData) => {
     const res = await api.post('/auth/register', formData);
+    // If student registration is pending approval, return pending flag
+    if (res.data.pending) {
+      return { pending: true };
+    }
     localStorage.setItem('ata_token', res.data.token);
     setUser(res.data.user);
     return res.data.user;

@@ -33,12 +33,23 @@ exports.register = async (req, res, next) => {
     const user = await User.create({
       firstName, lastName, email, phone, password,
       role: userRole,
-      interests: interests || [],
-      expertise: expertise || [],
+      interests:  interests || [],
+      expertise:  expertise || [],
+      // Students require admin approval; instructors are approved immediately
+      isApproved: userRole === 'student' ? false : true,
     });
 
     // Send welcome email (non-blocking)
     sendWelcomeEmail(user).catch(() => {});
+
+    // For students pending approval, return success but with a pending message
+    if (userRole === 'student') {
+      return res.status(201).json({
+        success: true,
+        pending: true,
+        message: 'Registration successful! Your account is pending admin approval. You will receive an email once approved.',
+      });
+    }
 
     sendTokenResponse(user, 201, res);
   } catch (err) {
@@ -62,7 +73,11 @@ exports.login = async (req, res, next) => {
     }
 
     if (!user.isActive) {
-      return res.status(403).json({ success: false, message: 'Your account has been deactivated.' });
+      return res.status(403).json({ success: false, message: 'Your account has been deactivated. Please contact the academy.' });
+    }
+
+    if (user.isApproved === false) {
+      return res.status(403).json({ success: false, message: 'Your account is pending approval. The admin will review your registration and notify you by email.' });
     }
 
     // Update last login

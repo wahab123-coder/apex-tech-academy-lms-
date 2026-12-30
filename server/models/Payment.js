@@ -54,6 +54,21 @@ const paymentSchema = new mongoose.Schema(
     description: {
       type: String,
     },
+    // Bank transfer screenshot URL (Cloudinary)
+    screenshotUrl: {
+      type: String,
+      default: null,
+    },
+    screenshotPublicId: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    // Admin rejection reason
+    rejectionReason: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true }
 );
